@@ -1,0 +1,29 @@
+name: Build R.E.P.O. Personal Upgrades
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+      - name: Build plugin
+        run: dotnet build src/RepoPersonalUpgrades/RepoPersonalUpgrades.csproj -c Release
+      - name: Package plugin
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path package/BepInEx/plugins/RepoPersonalUpgrades | Out-Null
+          Copy-Item src/RepoPersonalUpgrades/bin/Release/netstandard2.1/RepoPersonalUpgrades.dll package/BepInEx/plugins/RepoPersonalUpgrades/
+          Compress-Archive -Path package/* -DestinationPath RepoPersonalUpgrades.zip -Force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RepoPersonalUpgrades
+          path: RepoPersonalUpgrades.zip
+          if-no-files-found: error
